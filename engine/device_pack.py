@@ -26,7 +26,7 @@ BRAND_PROVIDERS = frozenset((
     "mchose_by_keyboard",
     "moondrop",
     "g3m", "eweadn", "eweadn_s9pro", "flydigi",
-    "vgn_keyboard", "vgn_beiying",
+    "vgn_keyboard", "valkyrie_keyboard", "vgn_beiying",
     "vgn_dragonfly3", "ninjutso_legacy",
     "dareu",
     "fa6x_passive",

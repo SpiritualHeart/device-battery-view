@@ -1551,6 +1551,36 @@ produce a level. Wired `320F:5055` and other IDs are excluded. A single 93%/94%
 comparison and partial sleep/wake observation do not validate every listed VGN
 model or firmware, charging transitions, independent cold starts or final UI.
 
+### VALKYRIE VK75 ROYUAN receiver
+
+**Project verification: C, pending hardware validation.** The 2.4 GHz receiver
+is documented by VALKYRIE as `VK 75 Wireless Receiver`; the wired keyboard is
+`Valkyrie 75`. VKMS/Valkyrie boards belong to the ROYUAN hardware family
+(`374A` brand IDs; some boards use `3151`). Source: the open-source
+[sharkfin](https://github.com/dniminenn/sharkfin) protocol notes
+(`docs/PROTOCOL.md`, GPL-3.0-or-later), whose receiver section was established
+on hardware. No sharkfin or vendor code was copied; only these protocol facts
+are used in the independent `providers/valkyrie_keyboard.py`.
+
+Only the exact product string, vendor collection `FFFF:0001` or `FFFF:0002`,
+and a Feature report ID `0` whose descriptor proves 64 payload bytes
+(65 including the Windows ID slot) open a handle. VID `374A` and `3151` are the
+only allowed vendors. The status query is the 64-byte packet `F7 00 00 00 00 00
+00 08` plus zeroes, sent as Feature report ID 0 (65 bytes with the ID slot).
+The receiver's own reply does not echo the opcode. Byte 1 is the keyboard
+percentage, byte 3 is `0` while the keyboard is online, and byte 6 is `1`
+(keyboard) or `3` (keyboard and mouse). A reply is accepted only when the
+keyboard is online and the percentage is 1..100; `0`, out-of-range values,
+mouse-only status and short/oversized replies produce no new reading.
+
+The status packet documents no charging bit, so charging stays unknown. A
+sleeping or switched-off keyboard produces no reading and no error; the existing
+history policy retains the last confirmed value. The reader sends no relay
+select `F6`, release `FC`, configuration, lighting, pairing, reset or firmware
+command. The cable interface has no known battery command and is not enabled.
+Cold start, sleep/wake, charging and coexistence with the vendor driver remain
+unverified on a VK75.
+
 ### MCHOSE G98 V3 (3837:1015, QHW)
 
 **Project verification: C, pending hardware validation.** Only the exact product

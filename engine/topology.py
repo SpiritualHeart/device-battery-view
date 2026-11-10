@@ -307,6 +307,18 @@ def discover(paths, excluded=(), *, full=False):
                     _descriptor_fallback(info, caps, ("input", "output"))
                 caps_complete = all(info.get(key) is not None
                                     for key in ("input_report_sizes", "output_report_sizes"))
+            if caps_complete and (attrs.vendor in (0x374A, 0x3151)
+                                  and info["product_string"] == "VK 75 Wireless Receiver"
+                                  and (caps.page, caps.usage) in ((0xFFFF, 0x0001),
+                                                                  (0xFFFF, 0x0002))):
+                # VALKYRIE VK75 receiver: prove Feature report ID 0 is 64 bytes
+                # (65 with the Windows ID slot) before the reader may query it.
+                from battery_hid import byte_report_sizes
+                info.update(feature_report_length=caps.feature,
+                            feature_report_sizes=byte_report_sizes(hid, data, caps, 2))
+                if info["feature_report_sizes"] is None:
+                    _descriptor_fallback(info, caps, ("feature",))
+                caps_complete = info["feature_report_sizes"] is not None
             if caps_complete and (attrs.vendor, attrs.product, caps.page, caps.usage) == (
                     0x3554, 0xFA09, 0xFF04, 0x0002):
                 from battery_hid import battery_caps, byte_report_sizes

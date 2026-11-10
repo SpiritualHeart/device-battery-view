@@ -55,6 +55,9 @@ TABLES = {
     "steelseries_elite": ("PIDS",), "wlmouse": ("KNOWN",), "razer": ("KNOWN",),
 }
 SINGLE = {"am_infinity", "hyperx_alpha2", "barracuda"}
+# Identity is an exact USB product string plus descriptor shape, not a PID
+# table; list its vendor IDs without claiming a static device row.
+DYNAMIC = {"valkyrie_keyboard"}
 HELPERS = {"__init__", "base", "hidlist", "blackshark", "blackshark2020", "profiles"}
 
 
@@ -227,7 +230,7 @@ def build_index(root=None, *, engine_root=None):
                         "MCHOSE A7 V3 Pro (V3 8K 接收器)", "mouse")
                 # MODEL_NAMES uses reply model codes, NOT USB product IDs.
                 partial[module] = "已收录固定 ID，其他系列按厂商与 HID 集合动态识别，回复型号代码不是 USB 产品 ID。"
-            elif module not in TABLES:
+            elif module not in TABLES and module not in DYNAMIC:
                 unparsed.add(module)  # Includes runtime-only Bluetooth identities.
         except (KeyError, ValueError, TypeError, SyntaxError):
             if any(row[0] == module for row in devices):

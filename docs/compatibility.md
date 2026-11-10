@@ -13,6 +13,7 @@ VGN `320F:5088` 键盘接收器另有维护者2026-11-05单次实机读数93%（
 | Logitech HID++ 1.0/2.0 | 鼠标、键盘、耳机 | 支持相应电量寄存器/特性的Lightspeed、Unifying、Bolt等接收器；按接收器槽位发现设备 |
 | Razer | 鼠标、耳机、2.4G键盘 | 内置OpenRazer型号表；键盘包括BlackWidow V3/V4、DeathStalker V2 Pro部分无线/有线变体 |
 | Lofree Hyzen | 2.4G键盘 | 内置型号接收器和对应厂商集合；协议已接入，当前无本项目实机验证 |
+| VALKYRIE VK75（ROYUAN 方案，C） | 键盘 | 仅2.4G接收器且产品全名为 `VK 75 Wireless Receiver`；只读 `F7` 状态，byte 1 为电量；充电未知，待本项目实机验证；有线 `Valkyrie 75` 无已知电量命令 |
 | HyperX | 耳机 | Cloud Alpha Wireless专用；另有Alpha 2、Cloud II/Core、Cloud III/III S等各自匹配表 |
 | SteelSeries | 鼠标、耳机 | Aerox/Rival及Arctis/Nova/GameBuds已列明型号，按各自报文匹配 |
 | Corsair | 鼠标、耳机 | Dark Core RGB Pro SE、Virtuoso部分型号、Void v2/HS80 Max等对应接收器 |
@@ -69,6 +70,7 @@ V9 PRO / V9 Turbo+ 的接电状态由读取器输出（Turbo+ 的充电和关机
 | WLmouse 已列明型号 | mouse | C | 协议已接入，待本项目实机验证；限代码内既有匹配表 |
 | HECATE G3M PRO | mouse | C | 协议已接入，待本项目实机验证；仅320F:706E / FF1C:0092，输入/输出ID 04各64字节且描述符确认字节数组；只读1A 06百分比，充电未知；不含Rainy75 320F:5088；未知长度或集合不唯一不发送 |
 | VGN 2.4G 键盘接收器 320F:5088 | keyboard | A | 本项目历史实机验证；本轮状态仍需复验；仅320F:5088 / FF1C:0092，输入/输出report 4各64字节且描述符确认字节数组；只读1A 06，请求04 00 00 1A 06；FF回复=休眠/离线，本次无新读数；格式不符或请求回显不显示读数；未知长度或集合不唯一不发送；维护者2026-11-05单次93%对照VGN HUB 94%，充电未知、休眠/唤醒仅部分观察；同ID且产品串同为Wireless Gaming Keyboard的Rainy75（#23）未验证，不宣称兼容 |
+| VALKYRIE VK75 2.4G 键盘接收器 | keyboard | C | 协议已接入，待本项目实机验证；仅产品全名 VK 75 Wireless Receiver、VID 374A或3151的FFFF:0001/0002；描述符须证明Feature report ID 0为64字节payload（Windows含ID槽65）；只发送F7状态查询（字节7=08），回复byte1为键盘电量、byte3=0表示在线、byte6为1或3；仅显示1至100，充电未知；键盘关机或休眠不产生读数、不报错；不发送选路F6、释放FC及任何配置、灯光、配对或固件命令；有线 Valkyrie 75 无已知电量命令，不启用；协议事实来自sharkfin公开说明，待本项目实机验证 |
 | 前行者 EWEADN S9 | mouse | C | 协议已接入，待本项目实机验证；仅089D:062F / FF01:0010；未编号输出32字节payload（hidapi含占位共33）；输入长度须由描述符确认，读取15–33字节；回复身份必须M156；充电未知、休眠不显示0%；实际输入caps待实机确认 |
 | EWEADN S9 PRO 8K | mouse | C | 协议已接入，待本项目实机验证；仅372E:1026；每个物理接收器在FF00:0001与FF06:0001中，唯一被运行时描述符证明Feature 03为64字节的集合才打开，零个或多个匹配不打开、不发送；HidP逐ID证明失败时回退解析get_report_descriptor，所有集合最大长度须与HidP一致，失败仍拒绝并导出原因；只发送03 20 50 00 00 4F 81加57个零，等100ms后GET_FEATURE 03；回复须64字节、ID/ACK/分包索引有效、数据至少7字节且百分比不超过100，bit7为充电；无有效回复不产生新读数、不报错，沿用引擎历史保留策略；同ID型号无法区分，实机电量/充电、休眠缓存、冷启动及重连未验证 |
 | 飞智 Flydigi APEX5 | gamepad | C | 协议已接入，待本项目实机验证；仅37D7:2501 / FFA0:0001，输出03/输入04各32字节，逐ID核对描述符容量；只读GET_INFO单片型号80回复；0–5档用approx显示约略电量，充电隐藏百分比；不含FFEE集合或底座 |

@@ -772,7 +772,7 @@ namespace AtkBatteryTray {
         int audioGeneration;
         string audioScopeDeviceId;
         DateTime actionRequestedAt;
-        Details details;int busy;volatile bool disposed;
+        Details details;TaskbarBar bar;int busy;volatile bool disposed;
         bool switching,panelOpen,pendingRead,pendingBattery;
         int pendingStage=-1;
         NativeDpiRequest pendingNativeDpi;
@@ -825,7 +825,7 @@ namespace AtkBatteryTray {
             FeedbackReplies=new FeedbackReplies(FeedbackStore.Current,new FeedbackHttp());
             feedbackChecks=new FeedbackReplyController(FeedbackReplies,dispatch,delegate(FeedbackBalloon balloon){balloonRoute.Set(TrayBalloonKind.Feedback,balloon.Number);tray.ShowBalloonTip(5000,balloon.Title,balloon.Text,ToolTipIcon.Info);});
             deviceDebounce.Interval=1200;deviceDebounce.Tick+=delegate {deviceDebounce.Stop();RefreshBattery(false);};
-            deviceEvents=new DeviceEventsWindow(delegate {if(!disposed){ActivityTopologyChanged();deviceDebounce.Stop();deviceDebounce.Start();}},delegate{Style.InvalidateTheme();UpdateIcon();},delegate(bool locked){sessionLocked=locked;refresh.Interval=locked?Math.Max(300000,DeviceSettings.Current.BackgroundSeconds*1000):DeviceSettings.Current.BackgroundSeconds*1000;if(locked){activityTimer.Stop();if(details!=null&&!details.IsDisposed)details.CloseAnimated();}else{deviceDebounce.Stop();deviceDebounce.Start();}},delegate{if(!disposed)trayIcons.RecreateAll();});
+            deviceEvents=new DeviceEventsWindow(delegate {if(!disposed){ActivityTopologyChanged();deviceDebounce.Stop();deviceDebounce.Start();}},delegate{Style.InvalidateTheme();UpdateIcon();RepositionTaskbarBar();},delegate(bool locked){sessionLocked=locked;refresh.Interval=locked?Math.Max(300000,DeviceSettings.Current.BackgroundSeconds*1000):DeviceSettings.Current.BackgroundSeconds*1000;if(locked){activityTimer.Stop();if(details!=null&&!details.IsDisposed)details.CloseAnimated();}else{deviceDebounce.Stop();deviceDebounce.Start();}},delegate{if(!disposed){trayIcons.RecreateAll();RepositionTaskbarBar();}});
             try{mouseActivity=new MouseActivityListener(HandleMouseActivity,delegate(Action action){if(!disposed)dispatch.BeginInvoke((MethodInvoker)delegate{if(!disposed)action();});});activityListenerState="ready";}catch(Exception){activityListenerState="unavailable";SafeDiagnostic.Transition("mouse_activity","unavailable");}
             audioDebounce.Interval=200;audioDebounce.Tick+=delegate{audioDebounce.Stop();RequestAudioRead(true);};
             ThreadPool.QueueUserWorkItem(delegate{try{var listener=AudioControl.Listen(delegate{try{dispatch.BeginInvoke((MethodInvoker)delegate{if(!disposed){audioDebounce.Stop();audioDebounce.Start();}});}catch(InvalidOperationException){}});if(disposed)listener.Dispose();else audioEvents=listener;}catch(Exception){SafeDiagnostic.Transition("audio_notifications","unavailable");}});
@@ -855,6 +855,8 @@ namespace AtkBatteryTray {
             var update=new ToolStripMenuItem("\u5237\u65b0");update.Click+=delegate {RefreshBattery();};menu.Items.Add(update);
             menu.Items.Add(audioSettingsMenu);menu.Opening+=delegate {BuildAudioSettingsMenu();};
             var settingsItem=new ToolStripMenuItem("设置…");settingsItem.Click+=delegate {ShowSettings();};menu.Items.Add(settingsItem);
+            var barItem=new ToolStripMenuItem("任务栏电量条");barItem.Click+=delegate {ToggleTaskbarBar();};menu.Items.Add(barItem);
+            menu.Opening+=delegate{barItem.Checked=bar!=null&&!bar.IsDisposed;};
             var checkUpdates=new ToolStripMenuItem("检查更新…");checkUpdates.Click+=delegate{if(UpdateAvailable)OpenUpdate();else CheckUpdates();};menu.Items.Add(checkUpdates);
             menu.Opening+=delegate{checkUpdates.Text=UpdateAvailable?"查看新版本 "+updates.Version+"…":"检查更新…";};
             var myFeedback=new ToolStripMenuItem("我的反馈");myFeedback.Click+=delegate{OpenMyFeedback();};menu.Items.Add(myFeedback);
@@ -878,6 +880,7 @@ namespace AtkBatteryTray {
             };
             tray.BalloonTipClicked+=delegate {balloonRoute.Click(OpenUpdate,delegate{ShowDetails(true);},delegate(long number){OpenMyFeedback(number);});};
             RefreshBattery(false);
+            UpdateTaskbarBar();
             if(showPanel)dispatch.BeginInvoke((MethodInvoker)delegate {ShowDetails(true);});
         }
         void ConfigureTrayIcon(NotifyIcon notify,ContextMenuStrip menu){
@@ -890,6 +893,24 @@ namespace AtkBatteryTray {
             if(details!=null&&!details.IsDisposed){details.Reveal();return;}
             details=new Details(this);details.OpenAnimated(fromLauncher);
         }
+        void UpdateTaskbarBar() {
+            bool enabled=false;
+            try{enabled=DeviceSettings.Current.TaskbarBarEnabled;}catch{enabled=false;}
+            if(enabled){
+                if(bar==null||bar.IsDisposed){bar=new TaskbarBar(this);bar.Show();}
+            }else{
+                if(bar!=null&&!bar.IsDisposed)bar.Dispose();
+                bar=null;
+            }
+        }
+        void ToggleTaskbarBar() {
+            var preferences=DeviceSettings.Current;
+            preferences.TaskbarBarEnabled=!preferences.TaskbarBarEnabled;
+            try{saveConfiguration(preferences);}
+            catch(Exception error){if(details!=null&&!details.IsDisposed)details.Notice("未保存："+error.Message);return;}
+            UpdateTaskbarBar();
+        }
+        void RepositionTaskbarBar(){if(bar!=null&&!bar.IsDisposed){bar.Reposition();bar.Invalidate();}}
         internal void RequestUpdatedPanel() {
             if(disposed)return;
             if(updatedPanelRequest==null)updatedPanelRequest=new UpdatedPanelRequest(delegate{return TrayPanelPlacement.FindIcon(tray,DeviceSettings.Current.LastTrayIconPosition);},TrayPanelPlacement.Fallback,OpenUpdatedPanel);
@@ -1518,7 +1539,7 @@ namespace AtkBatteryTray {
             disposed=true;if(mouseActivity!=null)mouseActivity.Dispose();activityTimer.Stop();activityTimer.Dispose();activityRefresh.Dispose();refresh.Stop();refresh.Dispose();liveSync.Stop();liveSync.Dispose();deviceDebounce.Stop();deviceDebounce.Dispose();expiryTimer.Dispose();audioDebounce.Dispose();operationTimer.Dispose();if(deviceEvents!=null)deviceEvents.Dispose();if(audioEvents!=null){var listener=audioEvents;ThreadPool.QueueUserWorkItem(delegate{listener.Dispose();});}tray.Visible=false;
             if(genericWorker!=null)genericWorker.Dispose();
             if(persistStatus)AudioBrokerClient.Shutdown();fileWriter.Dispose();
-            if(details!=null)details.Close();var menu=tray.ContextMenuStrip;trayIcons.Dispose();if(menu!=null)menu.Dispose();dispatch.Dispose();base.ExitThreadCore();
+            if(details!=null)details.Close();if(bar!=null){bar.Dispose();bar=null;}var menu=tray.ContextMenuStrip;trayIcons.Dispose();if(menu!=null)menu.Dispose();dispatch.Dispose();base.ExitThreadCore();
         }
     }
     static class Program {
